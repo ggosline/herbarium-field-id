@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Botanical pressed leaf silhouette + golden discovery star -->
+    <path
+        android:fillColor="#ECFDF5"
+        android:pathData="M54,24 C38,34 31,52 35,68 C38,78 46,84 54,84 C62,84 70,78 73,68 C77,52 70,34 54,24 Z" />
+    <path
+        android:strokeColor="#1B5E3A"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:pathData="M54,28 L54,86 M54,48 L43,41 M54,58 L65,50 M54,67 L43,60 M54,74 L63,68" />
+    <!-- Prominent golden star badge for Possible New Species discovery -->
+    <path
+        android:fillColor="#FBBF24"
+        android:pathData="M77,23 L79.5,29 L86,29.5 L81,33.8 L82.5,40 L77,36.5 L71.5,40 L73,33.8 L68,29.5 L74.5,29 Z" />
+</vector>

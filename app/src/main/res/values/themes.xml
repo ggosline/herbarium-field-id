@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.HerbariumFieldID" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#143624</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
+    </style>
+</resources>
