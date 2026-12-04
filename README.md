@@ -14,6 +14,7 @@
 
 ### Field Tips
 - **Hold at herbarium-sheet scale (`~30 × 40 cm` field of view):** Works best on mounted herbarium sheets, fresh specimens pressed on newspaper, and even living leafy twigs at sheet scale.
+- **Drag & Drop / Share from Any App:** In split-screen mode, drag any herbarium photo straight into the Identify window (or Result screen), or use **Share → Herbarium Field ID** from Chrome/GBIF, Google Photos, Files, or WhatsApp!
 - **Pinch to Zoom:** Tap any identified specimen image to open the `6×` pinch-to-zoom lightbox.
 - **Offline Field Logbook:** Automatically tags raw satellite GPS coordinates (no cell signal needed) and exports **BRAHMS CSV** and **GeoJSON** via the Android Share Sheet.
 

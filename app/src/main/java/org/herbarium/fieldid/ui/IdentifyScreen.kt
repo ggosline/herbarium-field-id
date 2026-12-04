@@ -1,6 +1,8 @@
 package org.herbarium.fieldid.ui
 
 import android.Manifest
+import android.app.Activity
+import android.content.ClipDescription
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -15,12 +17,18 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.draganddrop.dragAndDropTarget
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.ui.draganddrop.DragAndDropEvent
+import androidx.compose.ui.draganddrop.DragAndDropTarget
+import androidx.compose.ui.draganddrop.mimeTypes
+import androidx.compose.ui.draganddrop.toAndroidDragEvent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -114,9 +122,46 @@ import org.herbarium.fieldid.ui.theme.OrangeInk
 import java.io.File
 import java.util.Locale
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun IdentifyScreen(vm: FieldViewModel, state: FieldUiState) {
     val context = LocalContext.current
+    val activity = context as? Activity
+    var isDragOver by remember { mutableStateOf(false) }
+
+    val imageDropTarget = remember(vm, activity) {
+        object : DragAndDropTarget {
+            override fun onEntered(event: DragAndDropEvent) {
+                isDragOver = true
+            }
+
+            override fun onExited(event: DragAndDropEvent) {
+                isDragOver = false
+            }
+
+            override fun onEnded(event: DragAndDropEvent) {
+                isDragOver = false
+            }
+
+            override fun onDrop(event: DragAndDropEvent): Boolean {
+                isDragOver = false
+                val androidEvent = event.toAndroidDragEvent()
+                val clip = androidEvent.clipData ?: return false
+                if (clip.itemCount <= 0) return false
+                val uri = clip.getItemAt(0).uri ?: return false
+                val perms = activity?.requestDragAndDropPermissions(androidEvent)
+                vm.handleSharedOrDroppedUri(uri)
+                // Keep permissions alive briefly while IO thread copies stream into app photosDir
+                if (perms != null) {
+                    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
+                        { try { perms.release() } catch (_: Exception) {} },
+                        5_000L
+                    )
+                }
+                return true
+            }
+        }
+    }
 
     // Native Pixel / Android Camera (full HDR+, macro autofocus, zoom, review checkmark!)
     var pendingNativePhotoFile by remember { mutableStateOf<File?>(null) }
@@ -219,7 +264,70 @@ fun IdentifyScreen(vm: FieldViewModel, state: FieldUiState) {
         }
 
         if (state.submode == IdentifySubmode.CAMERA) {
-            // Primary Capture Card: Native Pixel Camera (HDR+ / Autofocus) + Gallery Picker
+            // Drag-and-Drop / Tap ID Photo Window (supports Android split-screen drag & drop + Share-to-App!)
+            val dropBg = if (isDragOver) ForestSoft else Color.White
+            val dropBorder = if (isDragOver) ForestPrimary else ForestBorder
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(148.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(dropBg)
+                    .dragAndDropTarget(
+                        shouldStartDragAndDrop = { event ->
+                            event.mimeTypes().any {
+                                it.startsWith("image/") || it == ClipDescription.MIMETYPE_TEXT_URILIST
+                            }
+                        },
+                        target = imageDropTarget
+                    )
+                    .clickable {
+                        photoPickerLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Canvas(modifier = Modifier.fillMaxSize().padding(6.dp)) {
+                    drawRoundRect(
+                        color = dropBorder,
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(14.dp.toPx()),
+                        style = Stroke(
+                            width = if (isDragOver) 5f else 3f,
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(16f, 10f), 0f)
+                        )
+                    )
+                }
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(16.dp)
+                ) {
+                    Icon(
+                        Icons.Default.PhotoLibrary,
+                        contentDescription = null,
+                        tint = ForestPrimary,
+                        modifier = Modifier.size(30.dp)
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = if (isDragOver) "Release to Identify Specimen!" else "Drop Image Here or Tap to Pick",
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 14.sp,
+                        color = ForestPrimary
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        text = "Drag from Chrome/GBIF or Photos in split-screen, or use Share → Herbarium Field ID",
+                        fontSize = 11.sp,
+                        color = InkSoft,
+                        lineHeight = 14.sp
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+
+            // Primary Capture Card: Native Pixel Camera (HDR+ / Autofocus) + Gallery / Files Picker
             Card(
                 colors = CardDefaults.cardColors(containerColor = Color.White),
                 border = BorderStroke(1.dp, LineSubtle),
@@ -340,11 +448,22 @@ fun IdentifyScreen(vm: FieldViewModel, state: FieldUiState) {
                     }
                 }
             } else {
-                ResultDetailPane(
-                    vm = vm,
-                    state = state,
-                    res = res
-                )
+                Box(
+                    modifier = Modifier.dragAndDropTarget(
+                        shouldStartDragAndDrop = { event ->
+                            event.mimeTypes().any {
+                                it.startsWith("image/") || it == ClipDescription.MIMETYPE_TEXT_URILIST
+                            }
+                        },
+                        target = imageDropTarget
+                    )
+                ) {
+                    ResultDetailPane(
+                        vm = vm,
+                        state = state,
+                        res = res
+                    )
+                }
             }
         }
     }

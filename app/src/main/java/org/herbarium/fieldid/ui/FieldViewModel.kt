@@ -63,6 +63,7 @@ class FieldViewModel(application: Application) : AndroidViewModel(application) {
     val logStore = FieldLogStore(application)
 
     private var classifier: HerbariumClassifier? = null
+    private var pendingIncomingUri: Uri? = null
 
     private val _uiState = MutableStateFlow(FieldUiState())
     val uiState: StateFlow<FieldUiState> = _uiState.asStateFlow()
@@ -136,6 +137,11 @@ class FieldViewModel(application: Application) : AndroidViewModel(application) {
                         statusBanner = "Ready offline: ${pack.shortName} (${pack.numSpecies} spp)"
                     )
                 }
+                val queued = pendingIncomingUri
+                if (queued != null) {
+                    pendingIncomingUri = null
+                    classifyGalleryUri(queued)
+                }
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(
@@ -194,6 +200,20 @@ class FieldViewModel(application: Application) : AndroidViewModel(application) {
                         errorMessage = "Inference error: ${e.message}"
                     )
                 }
+            }
+        }
+    }
+
+    fun handleSharedOrDroppedUri(uri: Uri) {
+        selectTab(AppTab.IDENTIFY)
+        if (classifier != null) {
+            classifyGalleryUri(uri)
+        } else if (_uiState.value.isLoadingModel || _uiState.value.activePack != null) {
+            pendingIncomingUri = uri
+            _uiState.update { it.copy(statusBanner = "Image received — classifying once model loads…") }
+        } else {
+            _uiState.update {
+                it.copy(errorMessage = "Download or import a model pack in Model Packs first to classify shared/dropped images.")
             }
         }
     }
