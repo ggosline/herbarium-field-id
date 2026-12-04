@@ -100,18 +100,23 @@ class HerbariumClassifier(
             }
         }
 
-        // 1. Calibrated species probabilities: (logit + tau * log_prior) / T
+        // 1. Calibrated probabilities across all 3 heads (undoes ε=0.1 label-smoothing compression):
+        //    Species: (logit + tau * log_prior) / T_sp; Genus: logit / T_ge; Family: logit / T_fa
         val tau = metadata.recommendedTau
         val temp = metadata.temperature.coerceAtLeast(0.05f)
+        val tempGe = metadata.temperatureGenus.coerceAtLeast(0.05f)
+        val tempFa = metadata.temperatureFamily.coerceAtLeast(0.05f)
         val adjSp = FloatArray(spLogits.size)
         val hasPrior = metadata.logPrior.size == spLogits.size
         for (i in spLogits.indices) {
             val lp = if (hasPrior) metadata.logPrior[i] else 0f
             adjSp[i] = (spLogits[i] + tau * lp) / temp
         }
+        val adjGe = FloatArray(geLogits.size) { geLogits[it] / tempGe }
+        val adjFa = FloatArray(faLogits.size) { faLogits[it] / tempFa }
         val spProbs = softmax(adjSp)
-        val geProbs = softmax(geLogits)
-        val faProbs = softmax(faLogits)
+        val geProbs = softmax(adjGe)
+        val faProbs = softmax(adjFa)
 
         val topFamilies = topK(faProbs, metadata.family, 3)
         val topGenera = topK(geProbs, metadata.genus, 5)
@@ -155,7 +160,9 @@ class HerbariumClassifier(
         val explanation: String
         val chips = mutableListOf<String>()
 
-        val isTier3Ood = (genConf < th.tier3GenusMax) || (famConf < th.tier3FamilyMax)
+        val t3GenMax = maxOf(th.tier3GenusMax, 0.65f)
+        val t3FamMax = maxOf(th.tier3FamilyMax, 0.75f)
+        val isTier3Ood = ((genConf < t3GenMax) || (famConf < t3FamMax)) && (spConf < 0.85f)
         val genMinusSp = genConf - spConf
         // Per-family normalized RMD centers every family at 50%:
         // catches 4/4 unseen D. onanae (92.5–98.5th pct of Ebenaceae) with only 1.7% false alarms across 58,805 known sheets!

@@ -24,8 +24,8 @@ data class RmdThresholds(
     val tier2GenusMin: Float = 0.55f,
     val tier2SpeciesLow: Float = 0.60f,
     val tier2RmdPct: Float = 90.0f,
-    val tier3GenusMax: Float = 0.50f,
-    val tier3FamilyMax: Float = 0.60f
+    val tier3GenusMax: Float = 0.65f,
+    val tier3FamilyMax: Float = 0.75f
 )
 
 data class PackMetadata(
@@ -39,6 +39,8 @@ data class PackMetadata(
     val mean: FloatArray,
     val std: FloatArray,
     val temperature: Float,
+    val temperatureGenus: Float = 0.670f,
+    val temperatureFamily: Float = 0.590f,
     val recommendedTau: Float,
     val thresholds: RmdThresholds,
     val species: List<String>,
@@ -80,8 +82,8 @@ data class PackMetadata(
                     tier2GenusMin = thObj.optDouble("tier2_genus_min", 0.55).toFloat(),
                     tier2SpeciesLow = thObj.optDouble("tier2_species_low", 0.60).toFloat(),
                     tier2RmdPct = thObj.optDouble("tier2_rmd_pct", 90.0).toFloat(),
-                    tier3GenusMax = thObj.optDouble("tier3_genus_max", 0.50).toFloat(),
-                    tier3FamilyMax = thObj.optDouble("tier3_family_max", 0.60).toFloat()
+                    tier3GenusMax = thObj.optDouble("tier3_genus_max", 0.65).toFloat(),
+                    tier3FamilyMax = thObj.optDouble("tier3_family_max", 0.75).toFloat()
                 )
             } else RmdThresholds()
 
@@ -107,6 +109,8 @@ data class PackMetadata(
                 mean = jsonFloatArray("mean", floatArrayOf(0.485f, 0.456f, 0.406f)),
                 std = jsonFloatArray("std", floatArrayOf(0.229f, 0.224f, 0.225f)),
                 temperature = root.optDouble("temperature", 0.6845).toFloat(),
+                temperatureGenus = root.optDouble("temperature_genus", 0.670).toFloat(),
+                temperatureFamily = root.optDouble("temperature_family", 0.590).toFloat(),
                 recommendedTau = root.optDouble("recommended_tau", -0.5).toFloat(),
                 thresholds = thresholds,
                 species = jsonStringList("species"),
