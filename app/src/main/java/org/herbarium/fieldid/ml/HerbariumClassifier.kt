@@ -203,10 +203,26 @@ class HerbariumClassifier(
             }
             isTier3Ood -> {
                 tier = NoveltyTier.OUT_OF_DISTRIBUTION
-                headline = "Low Confidence — Possible Untrained Taxon"
-                explanation = "Family (${pctStr(famConf)}) or Genus (${pctStr(genConf)}) confidence is low. Active pack covers ${metadata.coveredSummary.ifBlank { "${metadata.family.size} families" }}."
-                chips += "Family: ${pctStr(famConf)}"
-                chips += "Genus: ${pctStr(genConf)}"
+                val genConf2 = topGenera.getOrNull(1)?.probability ?: 0f
+                val genRatio = genConf / genConf2.coerceAtLeast(1e-4f)
+                val famConfNovel = famConf >= 0.90f && hasRmd && rmdPct >= 92f
+                if (famConfNovel) {
+                    headline = "Uncertain Genus in $famName — High Novelty"
+                    explanation = if (genRatio >= 3f) {
+                        "Family $famName is confident (${pctStr(famConf)}) and embedding novelty is very high (${"%.0f".format(rmdPct)}th pct $rmdScope), with $genName leading (${pctStr(genConf)}, ${"%.0f".format(genRatio)}× above #2). Could be an untrained family resembling $famName, OR a novel/unrepresented species in a rare genus."
+                    } else {
+                        "Family $famName is confident (${pctStr(famConf)}) and embedding novelty is very high (${"%.0f".format(rmdPct)}th pct $rmdScope), but Genus is uncertain ($genName ${pctStr(genConf)}). Could be an untrained family resembling $famName, OR an unrepresented genus/species."
+                    }
+                    chips += "Family: $famName ${pctStr(famConf)}"
+                    chips += "Top Genus: $genName ${pctStr(genConf)}"
+                    chips += "Novelty ($rmdScope): ${"%.0f".format(rmdPct)}th pct"
+                } else {
+                    headline = "Low Confidence — Possible Untrained Taxon"
+                    explanation = "Family (${pctStr(famConf)}) or Genus (${pctStr(genConf)}) confidence is low. Active pack covers ${metadata.coveredSummary.ifBlank { "${metadata.family.size} families" }}."
+                    chips += "Family: ${pctStr(famConf)}"
+                    chips += "Genus: ${pctStr(genConf)}"
+                    if (hasRmd) chips += "Novelty ($rmdScope): ${"%.0f".format(rmdPct)}th pct"
+                }
             }
             else -> {
                 tier = NoveltyTier.RECOGNISED_TAXON

@@ -1028,8 +1028,14 @@ private fun NoveltyHeroCard(
                 lineHeight = 17.sp
             )
 
-            // Show RMD meter only when Tier 1 or Tier 2 is triggered (keeps confident matches clean!)
-            if (res.hasRmd && (isTier1 || res.tier == NoveltyTier.NOVEL_UNCERTAIN_SPECIES)) {
+            // Show RMD meter on Tier 1, Tier 2, and high-family-confidence Tier 3 (e.g. novel species in a rare genus!)
+            val topFamConf = res.topFamilies.firstOrNull()?.probability ?: 0f
+            val showRmdMeter = res.hasRmd && (
+                isTier1 ||
+                res.tier == NoveltyTier.NOVEL_UNCERTAIN_SPECIES ||
+                (res.tier == NoveltyTier.OUT_OF_DISTRIBUTION && topFamConf >= 0.90f)
+            )
+            if (showRmdMeter) {
                 Spacer(Modifier.height(10.dp))
                 Surface(
                     color = if (isTier1) Color.Black.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.72f),
