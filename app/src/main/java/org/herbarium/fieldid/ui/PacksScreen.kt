@@ -107,7 +107,7 @@ fun PacksScreen(vm: FieldViewModel, state: FieldUiState) {
                     Text("No Offline Packs Installed Yet", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = InkDark)
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "Tap Download MegaFlora Pack below over Wi-Fi (~232 MB, 7,086 African species) — or import a local mobile_pack_v1 folder from Downloads / USB-C.",
+                        "Tap Download & Activate Pack below over Wi-Fi for AfricaFlora v1 (~397 MB, 39,002 African species across 351 families) — or import a local pack folder from Downloads / USB-C.",
                         fontSize = 12.sp,
                         color = InkSoft
                     )
@@ -170,6 +170,21 @@ fun PacksScreen(vm: FieldViewModel, state: FieldUiState) {
         ) {
             Column(modifier = Modifier.padding(12.dp)) {
                 Text("⬇ Download Pack Over Wi-Fi (HF Hub Manifest)", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, color = InkDark)
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(
+                        onClick = { vm.updateManifestUrl(org.herbarium.fieldid.ml.PackRepository.DEFAULT_HF_MANIFEST_URL) },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("AfricaFlora v1 (39k)", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                    OutlinedButton(
+                        onClick = { vm.updateManifestUrl(org.herbarium.fieldid.ml.PackRepository.LEGACY_MEGAFLORA_MANIFEST_URL) },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("MegaFlora (7k)", fontSize = 11.sp)
+                    }
+                }
                 Spacer(Modifier.height(6.dp))
                 OutlinedTextField(
                     value = state.manifestUrl,

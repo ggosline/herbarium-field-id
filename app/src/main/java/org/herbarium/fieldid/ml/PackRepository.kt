@@ -33,7 +33,7 @@ class PackRepository(private val context: Context) {
 
     fun getManifestUrl(): String {
         val saved = prefs.getString("manifest_url", DEFAULT_HF_MANIFEST_URL) ?: DEFAULT_HF_MANIFEST_URL
-        return if (saved.contains("YOUR_ORG")) DEFAULT_HF_MANIFEST_URL else saved
+        return if (saved.contains("YOUR_ORG") || saved == LEGACY_MEGAFLORA_MANIFEST_URL) DEFAULT_HF_MANIFEST_URL else saved
     }
 
     fun setManifestUrl(url: String) {
@@ -237,6 +237,8 @@ class PackRepository(private val context: Context) {
 
     companion object {
         const val DEFAULT_HF_MANIFEST_URL =
+            "https://huggingface.co/ggosline/herbarium-field-id-packs/resolve/main/africa_flora_v1/manifest.json"
+        const val LEGACY_MEGAFLORA_MANIFEST_URL =
             "https://huggingface.co/ggosline/herbarium-field-id-packs/resolve/main/megaflora_v1/manifest.json"
     }
 }
