@@ -69,6 +69,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -195,11 +196,18 @@ fun IdentifyScreen(vm: FieldViewModel, state: FieldUiState) {
         nativeCameraLauncher.launch(uri)
     }
 
+    val scrollState = rememberScrollState()
+    LaunchedEffect(state.submode, state.latestResult) {
+        if (state.submode == IdentifySubmode.RESULT) {
+            scrollState.scrollTo(0)
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(AppBg)
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scrollState)
             .padding(12.dp)
     ) {
         // Sub-mode Toggle (Camera vs Latest Result)
@@ -242,7 +250,7 @@ fun IdentifyScreen(vm: FieldViewModel, state: FieldUiState) {
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "Import MegaFlora INT4 (230 MB) from your Pixel 8 Downloads/USB or download over Wi-Fi in the Model Packs tab.",
+                        "Download AfricaFlora v1 (~397 MB, 39,002 spp) over Wi-Fi or import a pack folder in the Model Packs tab.",
                         fontSize = 12.sp,
                         color = AmberInk
                     )
@@ -448,15 +456,17 @@ fun IdentifyScreen(vm: FieldViewModel, state: FieldUiState) {
                     }
                 }
             } else {
-                Box(
-                    modifier = Modifier.dragAndDropTarget(
-                        shouldStartDragAndDrop = { event ->
-                            event.mimeTypes().any {
-                                it.startsWith("image/") || it == ClipDescription.MIMETYPE_TEXT_URILIST
-                            }
-                        },
-                        target = imageDropTarget
-                    )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .dragAndDropTarget(
+                            shouldStartDragAndDrop = { event ->
+                                event.mimeTypes().any {
+                                    it.startsWith("image/") || it == ClipDescription.MIMETYPE_TEXT_URILIST
+                                }
+                            },
+                            target = imageDropTarget
+                        )
                 ) {
                     ResultDetailPane(
                         vm = vm,
@@ -737,6 +747,7 @@ private fun ResultDetailPane(
     state: FieldUiState,
     res: IdentificationResult
 ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
     // 1. PROMINENT 4-TIER NOVELTY HERO BANNER (Always First!)
     NoveltyHeroCard(
         res = res,
@@ -952,6 +963,7 @@ private fun ResultDetailPane(
         }
     }
     Spacer(Modifier.height(16.dp))
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

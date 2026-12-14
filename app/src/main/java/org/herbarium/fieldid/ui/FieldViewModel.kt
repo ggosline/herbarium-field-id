@@ -160,7 +160,7 @@ class FieldViewModel(application: Application) : AndroidViewModel(application) {
         if (activeClassifier == null) {
             _uiState.update {
                 it.copy(
-                    errorMessage = "No offline model pack loaded yet. Open Model Packs tab to import or download MegaFlora INT4."
+                    errorMessage = "No offline model pack loaded yet. Open Model Packs tab to download AfricaFlora v1."
                 )
             }
             return
@@ -224,7 +224,7 @@ class FieldViewModel(application: Application) : AndroidViewModel(application) {
         if (activeClassifier == null) {
             _uiState.update {
                 it.copy(
-                    errorMessage = "No offline model pack loaded yet. Open Model Packs tab to import or download MegaFlora INT4."
+                    errorMessage = "No offline model pack loaded yet. Open Model Packs tab to download AfricaFlora v1."
                 )
             }
             return
